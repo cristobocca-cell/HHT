@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8" />
+    <title>Gestione HHT</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" content="#00447A" />
+
+    <script src="https://unpkg.com/xlsx-js-style/dist/xlsx.bundle.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f9f9f9;
+        }
+        h1, h2 {
+            color: #00447A;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin-bottom: 30px;
+        }
+        th, td {
+            border: 1px solid #ccc;
+            padding: 8px;
+            text-align: left;
+        }
+        #tabellaAssegnazioni thead {
+            background-color: #00447A;
+        }
+        #tabellaAssegnazioni th {
+            color: white;
+            font-weight: bold;
+        }
+        #tabellaGuasti thead {
+            background-color: #E2001A;
+        }
+        #tabellaGuasti th {
+            color: white;
+            font-weight: bold;
+        }
+        input, textarea {
+            padding: 6px;
+            margin: 5px 5px 5px 0;
+            width: 200px;
+        }
+        button {
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 8px;
+            border-width: 2px;
+            border-style: solid;
+            box-shadow: 3px 3px 5px gray;
+            padding: 8px 16px;
+            margin: 10px 10px 10px 0;
+            transition: filter 0.2s;
+        }
+        button:hover {
+            filter: brightness(90%);
+        }
+        #btnAssegna, #btnAggiungiGuasto {
+            background-color: #FFDC00;
+            border-color: gray;
+            color: #000;
+        }
+        #btnEsporta {
+            background-color: #5FC3EB;
+            border-color: #444;
+            color: #000;
+        }
+        #btnPrint {
+            background-color: #00642D;
+            border-color: gray;
+            color: white;
+        }
+        .btnElimina {
+            background-color: #FFDC00;
+            border: none;
+            padding: 5px 10px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+        .bottom-buttons {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 10px;
+            margin-top: -15px;
+            margin-bottom: 40px;
+        }
+        .footer-line {
+            width: 100%;
+            height: 1px;
+            background-color: #E2001A;
+            margin-top: 60px;
+            position: relative;
+        }
+        .footer-text {
+            position: absolute;
+            top: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #f9f9f9;
+            padding: 0 10px;
+            font-size: 10px;
+            color: #E2001A;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <h1 style="display: flex; align-items: center; gap: 15px;">
+        <img src="https://tse3.mm.bing.net/th/id/OIP.qLQbnAZBm1Uwv8oFEfsE4AAAAA?rs=1&pid=ImgDetMain&o=7&rm=3" alt="Logo" style="height: 50px; object-fit: contain;">
+        Gestione HHT
+    </h1>
+
+    <h2>Assegnazione HHT</h2>
+    <input type="date" id="dataAssegnazione" />
+    <input type="text" id="dipendente" placeholder="Dipendente" />
+    <input type="text" id="hht" placeholder="HHT" />
+    <input type="text" id="note" placeholder="Note" />
+    <button id="btnAssegna" onclick="aggiungiAssegnazione()">Assegna</button>
+
+    <table id="tabellaAssegnazioni">
+        <thead>
+            <tr>
+                <th>Data</th>
+                <th>Dipendente</th>
+                <th>HHT</th>
+                <th>Note</th>
+                <th>Elimina</th>
+            </tr>
+        </thead>
+        <tbody>
+       </tbody>
+    </table>
+
+    <h2>Guasto HHT</h2>
+    <input type="date" id="dataGuasto" />
+    <input type="text" id="hhtGuasto" placeholder="HHT" />
+    <input type="text" id="anomalia" placeholder="Anomalia" />
+    <button id="btnAggiungiGuasto" onclick="aggiungiGuasto()">Aggiungi Guasto</button>
+
+    <table id="tabellaGuasti">
+        <thead>
+            <tr>
+                <th>Data</th>
+                <th>HHT</th>
+                <th>Anomalia</th>
+                <th>Elimina</th>
+            </tr>
+        </thead>
+        <tbody>
+        </tbody>
+    </table>
+
+    <div class="bottom-buttons">
+        <button id="btnEsporta" onclick="esportaExcel()">Esporta in Excel</button>
+        <button id="btnPrint" onclick="window.print()">Print</button>
+    </div>
+
+    <div class="footer-line">
+        <div class="footer-text">Powered by Cristiano Bocca</div>
+    </div>
+
+<script>
+    let assegnazioni = JSON.parse(localStorage.getItem("assegnazioni")) || [];
+    let guasti = JSON.parse(localStorage.getItem("guasti")) || [];
+
+    function aggiornaTabelle() {
+        const tbodyA = document.querySelector("#tabellaAssegnazioni tbody");
+        const tbodyG = document.querySelector("#tabellaGuasti tbody");
+
+        tbodyA.innerHTML = "";
+        assegnazioni.forEach((a, index) => {
+            const riga = `<tr>
+                <td>${a.data}</td>
+                <td>${a.dipendente}</td>
+                <td>${a.hht}</td>
+                <td>${a.note}</td>
+                <td><button class="btnElimina" onclick="eliminaAssegnazione(${index})">Elimina</button></td>
+            </tr>`;
+            tbodyA.innerHTML += riga;
+        });
+
+        tbodyG.innerHTML = "";
+        guasti.forEach((g, index) => {
+            const riga = `<tr>
+                <td>${g.data}</td>
+                <td>${g.hht}</td>
+                <td>${g.anomalia}</td>
+                <td><button class="btnElimina" onclick="eliminaGuasto(${index})">Elimina</button></td>
+            </tr>`;
+            tbodyG.innerHTML += riga;
+        });
+    }
+
+    function aggiungiAssegnazione() {
+        const data = document.getElementById("dataAssegnazione").value;
+        const dip = document.getElementById("dipendente").value.trim();
+        const hht = document.getElementById("hht").value.trim();
+        const note = document.getElementById("note").value.trim();
+
+        if (data && dip && hht) {
+            assegnazioni.push({ data, dipendente: dip, hht, note });
+            localStorage.setItem("assegnazioni", JSON.stringify(assegnazioni));
+            aggiornaTabelle();
+            document.getElementById("dataAssegnazione").value = "";
+            document.getElementById("dipendente").value = "";
+            document.getElementById("hht").value = "";
+            document.getElementById("note").value = "";
+        } else {
+            alert("Compila tutti i campi obbligatori.");
+        }
+    }
+
+    function aggiungiGuasto() {
+        const data = document.getElementById("dataGuasto").value;
+        const hht = document.getElementById("hhtGuasto").value.trim();
+        const anomalia = document.getElementById("anomalia").value.trim();
+
+        if (data && hht && anomalia) {
+            guasti.push({ data, hht, anomalia });
+            localStorage.setItem("guasti", JSON.stringify(guasti));
+            aggiornaTabelle();
+            document.getElementById("dataGuasto").value = "";
+            document.getElementById("hhtGuasto").value = "";
+            document.getElementById("anomalia").value = "";
+        } else {
+            alert("Compila tutti i campi.");
+        }
+    }
+
+    function eliminaAssegnazione(index) {
+        if (confirm("Sei sicuro di voler eliminare questa assegnazione?")) {
+            assegnazioni.splice(index, 1);
+            localStorage.setItem("assegnazioni", JSON.stringify(assegnazioni));
+            aggiornaTabelle();
+        }
+    }
+
+    function eliminaGuasto(index) {
+        if (confirm("Sei sicuro di voler eliminare questo guasto?")) {
+            guasti.splice(index, 1);
+            localStorage.setItem("guasti", JSON.stringify(guasti));
+            aggiornaTabelle();
+        }
+    }
+
+    function esportaExcel() {
+        const wb = XLSX.utils.book_new();
+
+        // ASSEGNATIONS sheet
+        const ws1_data = [
+            ["Data", "Dipendente", "HHT", "Note"],
+            ...assegnazioni.map(a => [a.data, a.dipendente, a.hht, a.note])
+        ];
+        const ws1 = XLSX.utils.aoa_to_sheet(ws1_data);
+
+        // Applica stile
+        for (let R = 0; R < ws1_data.length; R++) {
+            for (let C = 0; C < ws1_data[0].length; C++) {
+                const cell_address = { r: R, c: C };
+                const cell_ref = XLSX.utils.encode_cell(cell_address);
+                if (!ws1[cell_ref]) continue;
+
+                ws1[cell_ref].s = {
+                    fill: {
+                        fgColor: { rgb: R === 0 ? "0A73B4" : (R % 2 === 1 ? "FFFFFF" : "F2F2F2") },
+                        patternType: "solid"
+                    },
+                    font: {
+                        bold: R === 0,
+                        color: { rgb: R === 0 ? "FFFFFF" : "000000" }
+                    },
+                    border: {
+                        top: { style: "thin", color: { rgb: "000000" } },
+                        bottom: { style: "thin", color: { rgb: "000000" } },
+                        left: { style: "thin", color: { rgb: "000000" } },
+                        right: { style: "thin", color: { rgb: "000000" } }
+                    },
+                    alignment: {
+                        horizontal: "left",
+                        vertical: "center"
+                    }
+                };
+            }
+        }
+
+        XLSX.utils.book_append_sheet(wb, ws1, "Assegnazioni");
+
+        // GUESTI sheet
+        const ws2_data = [
+            ["Data", "HHT", "Anomalia"],
+            ...guasti.map(g => [g.data, g.hht, g.anomalia])
+        ];
+        const ws2 = XLSX.utils.aoa_to_sheet(ws2_data);
+
+        for (let R = 0; R < ws2_data.length; R++) {
+            for (let C = 0; C < ws2_data[0].length; C++) {
+                const cell_address = { r: R, c: C };
+                const cell_ref = XLSX.utils.encode_cell(cell_address);
+                if (!ws2[cell_ref]) continue;
+
+                ws2[cell_ref].s = {
+                    fill: {
+                        fgColor: { rgb: R === 0 ? "0A73B4" : (R % 2 === 1 ? "FFFFFF" : "F2F2F2") },
+                        patternType: "solid"
+                    },
+                    font: {
+                        bold: R === 0,
+                        color: { rgb: R === 0 ? "FFFFFF" : "000000" }
+                    },
+                    border: {
+                        top: { style: "thin", color: { rgb: "000000" } },
+                        bottom: { style: "thin", color: { rgb: "000000" } },
+                        left: { style: "thin", color: { rgb: "000000" } },
+                        right: { style: "thin", color: { rgb: "000000" } }
+                    },
+                    alignment: {
+                        horizontal: "left",
+                        vertical: "center"
+                    }
+                };
+            }
+        }
+
+        XLSX.utils.book_append_sheet(wb, ws2, "Guasti");
+
+        XLSX.writeFile(wb, "registro_hht_formattato.xlsx");
+    }
+
+    window.onload = () => {
+        aggiornaTabelle();
+
+        if ("serviceWorker" in navigator) {
+            navigator.serviceWorker.register("sw.js")
+                .then(reg => console.log("Service worker registrato", reg))
+                .catch(err => console.error("Errore registrazione SW:", err));
+        }
+    };
+</script>
+
+</body>
+</html>

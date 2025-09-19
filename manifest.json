@@ -1,0 +1,15 @@
+{
+  "name": "Gestione HHT",
+  "short_name": "HHT",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f9f9f9",
+  "theme_color": "#00447A",
+  "icons": [
+    {
+      "src": "https://tse3.mm.bing.net/th/id/OIP.qLQbnAZBm1Uwv8oFEfsE4AAAAA?rs=1&pid=ImgDetMain&o=7&rm=3",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}
